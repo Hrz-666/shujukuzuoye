@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>创建就诊记录</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="text-center mb-4">创建就诊记录</h2>
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="appointment_id" class="form-label">选择预约记录</label>
+                <select class="form-select" id="appointment_id" name="appointment_id" required>
+                    {% for appointment in appointments %}
+                        {% if appointment.status == "已预约" or appointment.status == "已完成" %}
+                                <option value="{{ appointment.id }}">
+                                    患者：{{ appointment.patient.name|default:"未知患者" }} | 
+                                    接诊医生：{{ appointment.schedule.doctor.employee.name|default:"未知医生" }} | 
+                                    诊室：{{ appointment.schedule.room.room_number|default:"未知诊室" }} | 
+                                    排班日期：{{ appointment.schedule.date|date:"Y-m-d"|default:"未知日期" }} | 
+                                    预约状态：{{ appointment.status|default:"未知状态" }} | 
+                                    预约提交时间：{{ appointment.appointment_time|date:"Y-m-d H:i:s"|default:"未知时间" }}
+                                </option>
+                        {% endif %}
+                    {% empty %}
+                        <option value="">暂无有效预约记录</option>
+                    {% endfor %}
+                </select>
+                <div class="form-text">仅选择「已预约」或「已完成」状态的记录创建就诊记录</div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="symptoms" class="form-label">症状描述</label>
+                <textarea class="form-control" id="symptoms" name="symptoms" rows="3" required placeholder="请详细描述患者症状（如：咳嗽、发烧38.5℃，持续2天）">{{ request.POST.symptoms|default:'' }}</textarea>
+            </div>
+            
+            <div class="mb-3">
+                <label for="diagnosis" class="form-label">诊断结果</label>
+                <textarea class="form-control" id="diagnosis" name="diagnosis" rows="3" required placeholder="请填写诊断结果（如：急性上呼吸道感染）">{{ request.POST.diagnosis|default:'' }}</textarea>
+            </div>
+            
+            <div class="mb-3">
+                <label for="prescription" class="form-label">处方（可选）</label>
+                <textarea class="form-control" id="prescription" name="prescription" rows="3" placeholder="请填写处方信息（如：布洛芬缓释胶囊，每日2次，每次1粒，连服3天）">{{ request.POST.prescription|default:'' }}</textarea>
+            </div>
+            
+            <button type="submit" class="btn btn-primary">创建就诊记录</button>
+            <a href="{% url 'patient_appointment_list' %}" class="btn btn-secondary ms-2">返回预约列表</a>
+        </form>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert mt-3 
+                    {% if message.tags == 'success' %}alert-success
+                    {% elif message.tags == 'error' %}alert-danger
+                    {% elif message.tags == 'warning' %}alert-warning
+                    {% else %}alert-info{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+</body>
+</html>

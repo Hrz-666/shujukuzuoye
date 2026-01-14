@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>我的预约记录</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="text-center mb-5">我的预约记录</h2>
+
+        <!-- 1. 查询表单 -->
+        <div class="card mb-5">
+            <div class="card-body">
+                <h5 class="card-title">查询预约记录</h5>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">姓名</label>
+                            <input type="text" class="form-control" name="name" 
+                                   value="{{ request.POST.name|default:'' }}" placeholder="请输入姓名">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">身份证号</label>
+                            <input type="text" class="form-control" name="id_card" 
+                                   value="{{ request.POST.id_card|default:'' }}" placeholder="请输入18位身份证号">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">查询我的预约</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. 提示信息 -->
+        {% if messages %}
+            {% for msg in messages %}
+                <div class="alert alert-{{ msg.tags }} mb-4">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- 3. 预约记录列表 -->
+        {% if appointments %}
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        {{ patient.name }} 的预约记录（共 {{ appointments|length }} 条）
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>预约时间</th>
+                                    <th>就诊日期</th>
+                                    <th>医生</th>
+                                    <th>诊室</th>
+                                    <th>预约状态</th>
+                                    <th>操作</th> <!-- 明确标注操作列，更清晰 -->
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for apt in appointments %}
+                                <tr>
+                                    <td>{{ apt.appointment_time|date:"Y-m-d H:i" }}</td>
+                                    <td>{{ apt.schedule.date|date:"Y-m-d" }}</td> <!-- 优化日期格式 -->
+                                    <td>{{ apt.schedule.doctor.employee.name }}</td>
+                                    <td>{{ apt.schedule.room.department.name }}-{{ apt.schedule.room.room_number }}</td> <!-- 补充科室名称，更直观 -->
+                                    <td>
+                                        {% if apt.status == "已预约" %}
+                                            <span class="badge bg-primary">{{ apt.status }}</span>
+                                        {% elif apt.status == "已完成" %}
+                                            <span class="badge bg-success">{{ apt.status }}</span>
+                                        {% elif apt.status == "已取消" or apt.status == "取消" %}
+                                            <span class="badge bg-danger">{{ apt.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <!-- 原有功能：已预约状态显示取消按钮 -->
+                                        {% if apt.status == "已预约" %}
+                                            <form method="post" style="display: inline;" onsubmit="return confirm('确定取消该预约吗？');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="cancel_id" value="{{ apt.id }}">
+                                                <input type="hidden" name="name" value="{{ patient.name }}">
+                                                <input type="hidden" name="id_card" value="{{ patient.id_card }}">
+                                                <button type="submit" class="btn btn-sm btn-danger">取消预约</button>
+                                            </form>
+                                        <!-- 新增功能：已取消状态显示删除按钮 -->
+                                        {% elif apt.status == "已取消" or apt.status == "取消" %}
+                                            <form method="post" style="display: inline;" onsubmit="return confirm('确定删除该取消的预约记录吗？删除后不可恢复！');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="delete_id" value="{{ apt.id }}">
+                                                <!-- 保留查询条件，删除后仍显示该患者的剩余记录 -->
+                                                <input type="hidden" name="name" value="{{ patient.name }}">
+                                                <input type="hidden" name="id_card" value="{{ patient.id_card }}">
+                                                <button type="submit" class="btn btn-sm btn-secondary">删除记录</button>
+                                            </form>
+                                        <!-- 其他状态：显示无操作 -->
+                                        {% else %}
+                                            <span class="text-muted">无操作</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>办理住院</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="text-center mb-4">患者住院办理</h2>
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label">患者身份证号</label>
+                <input type="text" class="form-control" name="patient_id_card" maxlength="18" required placeholder="请输入18位身份证号">
+            </div>
+            <!-- 新增：科室下拉选择框（绑定你的Department模型） -->
+            <div class="mb-3">
+                <label class="form-label">所属科室</label>
+                <select class="form-select" name="department_id" required>
+                    {% for dept in departments %}
+                        <option value="{{ dept.id }}">{{ dept.name }}</option>
+                    {% empty %}
+                        <option disabled>暂无科室，请先在后台添加</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- 修改：病房下拉选择框（筛选Room模型的病房数据，无需手动输入） -->
+            <div class="mb-3">
+                <label class="form-label">病房号</label>
+                <select class="form-select" name="room_id" required>
+                    {% for room in wards %}
+                        <option value="{{ room.id }}">{{ room }}</option>
+                    {% empty %}
+                        <option disabled>暂无可用病房，请先在后台添加</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">经办人（管理人员）</label>
+                <select class="form-select" name="operator_id" required>
+                    {% for manager in managers %}
+                        <option value="{{ manager.emp_id }}">{{ manager.name }}</option>
+                    {% empty %}
+                        <option disabled>暂无管理人员，请先在后台添加</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">提交办理</button>
+        </form>
+        {% if messages %}
+            {% for msg in messages %}
+                <div class="alert alert-{{ msg.tags }} mt-3">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+    </div>
+</body>
+</html>

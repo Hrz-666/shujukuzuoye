@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>就诊记录详情</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="text-center mb-4">就诊记录详情</h2>
+        
+        <!-- 基本信息模块 -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">基本信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>患者姓名：</strong>{{ record.patient.name }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>接诊医生：</strong>{{ record.doctor.employee.name|default:"未知医生" }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>诊室：</strong>{{ record.room.room_number|default:"未知" }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>就诊时间：</strong>{{ record.visit_time|date:"Y-m-d H:i:s" }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>就诊状态：</strong>
+                        {% if record.status == "进行中" %}
+                            <span class="badge bg-warning text-dark">{{ record.status }}</span>
+                        {% else %}
+                            <span class="badge bg-success">{{ record.status }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>关联预约：</strong>
+                        {% if record.appointment %}
+                            预约ID: {{ record.appointment.id }}
+                        {% else %}
+                            无关联预约
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 诊疗信息模块 -->
+        <div class="card mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">诊疗信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>症状描述：</strong>
+                    <p class="card-text">{{ record.symptoms|linebreaks|default:"无症状描述信息" }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>诊断结果：</strong>
+                    <p class="card-text">{{ record.diagnosis|linebreaks|default:"无诊断结果信息" }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>处方：</strong>
+                    <p class="card-text">{{ record.prescription|default:"无处方信息"|linebreaks }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 缴费信息模块（含立即缴费按钮，删除患者验证） -->
+        {% if payment %}
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">缴费信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <strong>总费用：</strong>¥{{ payment.total_amount }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>医保报销：</strong>¥{{ payment.medical_insurance }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>自费金额：</strong>¥{{ payment.self_pay }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>缴费状态：</strong>
+                        {% if payment.status == "已缴费" %}
+                            <span class="badge bg-success">{{ payment.status }}</span>
+                        {% else %}
+                            <span class="badge bg-danger">{{ payment.status }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>缴费方式：</strong>{{ payment.payment_method|default:"未缴费" }}
+                    </div>
+                </div>
+                {% if payment.pay_time %}
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <strong>缴费时间：</strong>{{ payment.pay_time|date:"Y-m-d H:i:s" }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- 立即缴费按钮（仅保留未缴费判断，删除患者本人验证） -->
+                {% if payment.status == "未缴费" %}
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <a href="{% url 'patient_pay' payment_id=payment.id %}" class="btn btn-success">
+                            立即缴费
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 操作按钮区域（返回列表、编辑、生成缴费单） -->
+        <div class="d-flex gap-2">
+            <a href="{% url 'record_list' %}" class="btn btn-secondary">返回列表</a>
+            {% if record.status == "进行中" %}
+                <a href="{% url 'record_edit' record.id %}" class="btn btn-primary">编辑记录</a>
+                {% if not payment %}
+                    <a href="{% url 'payment_create' record.id %}" class="btn btn-success">生成缴费单</a>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <!-- 消息提示区域 -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} mt-3">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    </div>
+</body>
+</html>
